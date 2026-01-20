@@ -1,0 +1,12 @@
+# Build results
+bin/
+obj/
+
+# User-specific files
+.vs/
+
+# ASP.NET Core
+appsettings.Development.json
+
+# OS files
+.DS_Store

@@ -9,10 +9,10 @@ namespace MovieApi.Data
         { 
         }
 
-        public DbSet<Movie> movies { get; set; } = null;
-        public DbSet<Director> directors { get; set; }
+        public DbSet<Movie> Movies { get; set; } = null!;
+        public DbSet<Director> Directors { get; set; }
 
-        // Load data
+        // Seed data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // Directors

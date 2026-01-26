@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MovieApi.Data;
+using MovieApi.DTOs;
 using MovieApi.Models;
 
 namespace MovieApi.Controllers
@@ -10,7 +11,7 @@ namespace MovieApi.Controllers
 
     public class MoviesController : Controller
     {
-
+        // inject access to Db directly 
         private readonly MovieDbContext _context;
         public MoviesController(MovieDbContext context)
         {
@@ -20,14 +21,28 @@ namespace MovieApi.Controllers
         [HttpGet]
         public async Task<IActionResult> Get()
         {
-            var movie = await _context.movies.ToListAsync();
-            return Ok(movie);
+            // Get all movies from the database
+            var movies = await _context.Movies.ToListAsync();
+            // Select data
+            var result = movies.Select(m => new MovieDto
+            {
+                Id = m.Id,
+                Title = m.Title,
+                Description = m.Description,
+                Director = new DirectorDto
+                {
+                    Name = m.Director.Name,
+                    Nationality = m.Director.Nationality
+                }
+            });
+
+            return Ok(movies);
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetMovieById(int id) 
         {
-            var movie = await _context.movies.FindAsync(id);
+            var movie = await _context.Movies.FindAsync(id);
             if (movie == null) {
                 return NotFound();
             }
@@ -35,17 +50,38 @@ namespace MovieApi.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Movie newMovie) {
-            _context.movies.Add(newMovie);
-            await _context.SaveChangesAsync();
+        public async Task<IActionResult> Create(CreateMovieDto dto) {
+            // CreateMovieDto - input object
 
-            return CreatedAtAction(nameof(GetMovieById), new { id = newMovie.Id }, newMovie);
+            // Check if director exists
+            var director = await _context.Directors.FirstOrDefaultAsync(
+                d => d.Name == dto.Director.Name && d.Nationality == dto.Director.Nationality);
+            // If not create a new 
+            if (director == null)
+            {
+                director = new Director
+                {
+                    Name = dto.Director.Name,
+                    Nationality = dto.Director.Nationality
+                };
+            }
+            // save in Db
+            _context.Directors.Add(director);
+
+            var movie = new Movie
+            {
+                Title = dto.Title,
+                Description = dto.Description,
+                Director = director,
+            };
+            _context.Movies.Add(movie);
+            await _context.SaveChangesAsync();
         }
 
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, Movie updatedMovie)
         {
-            var existing = await _context.movies.FindAsync(id);
+            var existing = await _context.Movies.FindAsync(id);
             if (existing == null)
             {
                 return NotFound();
@@ -61,10 +97,10 @@ namespace MovieApi.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var movie = await _context.movies.FindAsync(id);
+            var movie = await _context.Movies.FindAsync(id);
             if(movie == null ) { return NotFound(); }
 
-            _context.movies.Remove(movie);
+            _context.Movies.Remove(movie);
             await _context.SaveChangesAsync();
             return NoContent();
         }
